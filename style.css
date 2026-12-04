@@ -1,0 +1,135 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    overflow: hidden;
+    background: #ffffff;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 1px;
+    background: #d9d9d9; /* color of the thin grid lines */
+    width: 100vw;
+    height: 100vh;
+}
+
+.square {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.square img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Blur the background grid */
+.grid.has-active .square:not(.active) {
+    filter: blur(2px) brightness(1.1);
+    opacity: 0.9;
+    transition: filter 0.5s ease, opacity 0.5s ease;
+}
+
+/* Enlarged square: final resting state is centered on screen.
+   The rise animation is done in JS, from the tile to this spot. */
+.square.active {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: min(80vw, 80vh);
+    height: min(80vw, 80vh);
+    transform: translate(-50%, -50%);
+    z-index: 10;
+    overflow: visible;
+}
+
+/* Flip container */
+.square-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.7s ease;
+}
+
+.square.active.flipped .square-inner {
+    transform: rotateY(180deg);
+}
+
+/* Front and back faces */
+.square-front,
+.square-back {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.square-back {
+    transform: rotateY(180deg);
+    background: #ffffff;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 5%;
+    text-align: left;
+}
+
+/* Text on the back of the flipped square */
+.back-content h2 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: clamp(0.8rem, 1.2vw, 1rem);
+    font-weight: 500;
+    color: #222;
+    margin-bottom: 0.8em;
+}
+
+.back-content p {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: clamp(0.7rem, 1vw, 0.85rem);
+    font-weight: 400;
+    line-height: 1.6;
+    color: #555;
+}
+
+/* Shadow gives the "lifted" feel */
+.square.active .square-inner {
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+
+/* Close button */
+.close-button {
+    position: fixed;
+    top: 25px;
+    right: 25px;
+    z-index: 100;
+    width: 42px;
+    height: 42px;
+    border: 1px solid #f0f0f0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.95);
+    color: #b5b5b5;
+    font-size: 28px;
+    font-weight: 300;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 1;
+    transition: opacity 0.3s ease;
+}
+
+.close-button:hover {
+    background: #fafafa;
+}
+

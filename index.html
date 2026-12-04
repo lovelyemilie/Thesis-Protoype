@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Website</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="grid" id="grid"></div>
+
+<script>
+// ---------- Build the grid ----------
+const TOTAL = 15;
+const grid = document.getElementById("grid");
+
+// Text shown on the back of each square.
+// Entry 1 goes with image1.jpg, entry 2 with image2.jpg, and so on.
+// Edit the words inside the quotes. Keep the commas at the end of each line.
+const captions = [
+    { title: "mino cho", text: "he's like my little brother" },
+    { title: "sam choo", text: "choovy!" },
+    { title: "justin park", text: "very interesting person" },
+    { title: "eunice ryu", text: "just met this year" },
+    { title: "victoria lee", text: "what are you saying?" },
+    { title: "alex lee", text: "pretty devoted guy" },
+    { title: "katherine hsiao", text: "very quiet but that's not really her" },
+    { title: "eunice hong", text: "i found my best friend" },
+    { title: "eric seo", text: "HA HA HA" },
+    { title: "hobin lee", text: "cutiest patootie" },
+    { title: "ethan lee", text: "i'm getting annoyed" },
+    { title: "andy wu", text: "laugh" },
+    { title: "julian mullen", text: "new character unlocked" },
+    { title: "ellie lee", text: "" },
+    { title: "aimee lie", text: "" },
+];
+
+for (let i = 1; i <= TOTAL; i++) {
+    const caption = captions[i - 1];
+    const square = document.createElement("div");
+    square.className = "square";
+    square.tabIndex = 0;
+    square.innerHTML = `
+        <div class="square-inner">
+            <div class="square-front">
+                <img src="images/image${i}.jpg" alt="Image ${i}">
+            </div>
+            <div class="square-back">
+                <div class="back-content">
+                    <h2>${caption.title}</h2>
+                    <p>${caption.text}</p>
+                </div>
+            </div>
+        </div>`;
+    grid.appendChild(square);
+}
+
+const squares = document.querySelectorAll(".square");
+
+// ---------- State ----------
+const DURATION = 800;
+const EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+let activeSquare = null;
+let placeholder = null;
+let closeButton = null;
+let currentAnimation = null;
+let isClosing = false;
+
+// Keyframe for a rect. .square.active is anchored by its center
+// (translate -50%, -50%), so we describe it by center point + size.
+function frameFromRect(r) {
+    return {
+        left: (r.left + r.width / 2) + "px",
+        top: (r.top + r.height / 2) + "px",
+        width: r.width + "px",
+        height: r.height + "px"
+    };
+}
+
+function targetRect() {
+    const size = Math.min(window.innerWidth, window.innerHeight) * 0.8;
+    return {
+        left: (window.innerWidth - size) / 2,
+        top: (window.innerHeight - size) / 2,
+        width: size,
+        height: size
+    };
+}
+
+// ---------- Open ----------
+function openSquare(square) {
+    if (activeSquare || isClosing) return;
+
+    // 1. Remember exactly where the tile is right now
+    const startRect = square.getBoundingClientRect();
+    activeSquare = square;
+
+    // 2. Placeholder holds the grid cell open
+    placeholder = document.createElement("div");
+    placeholder.style.visibility = "hidden";
+    square.parentNode.insertBefore(placeholder, square);
+
+    // 3. Make it the enlarged square (centered by CSS)
+    square.classList.add("active");
+    grid.classList.add("has-active");
+
+    // 4. Animate from the tile's spot and size to the center
+    currentAnimation = square.animate(
+        [frameFromRect(startRect), frameFromRect(targetRect())],
+        { duration: DURATION, easing: EASING }
+    );
+
+    // 5. Close button
+    closeButton = document.createElement("button");
+    closeButton.className = "close-button";
+    closeButton.innerHTML = "&times;";
+    closeButton.setAttribute("aria-label", "Close image");
+    closeButton.addEventListener("click", function (event) {
+        event.stopPropagation();
+        closeSquare();
+    });
+    document.body.appendChild(closeButton);
+}
+
+// ---------- Close ----------
+function closeSquare() {
+    if (!activeSquare || isClosing) return;
+    isClosing = true;
+
+    const square = activeSquare;
+    const button = closeButton;
+
+    // Start from wherever the square is right now (even mid-open)
+    const currentRect = square.getBoundingClientRect();
+    if (currentAnimation) currentAnimation.cancel();
+
+    // Return to the tile's spot (the placeholder is in the same grid cell)
+    const tileRect = placeholder.getBoundingClientRect();
+
+    square.classList.remove("flipped");
+
+    if (button) {
+        button.style.opacity = "0";
+        button.style.pointerEvents = "none";
+    }
+
+    const anim = square.animate(
+        [frameFromRect(currentRect), frameFromRect(tileRect)],
+        { duration: DURATION, easing: EASING, fill: "forwards" }
+    );
+    currentAnimation = anim;
+
+    anim.onfinish = function () {
+        square.classList.remove("active");
+        anim.cancel();
+
+        placeholder.parentNode.insertBefore(square, placeholder);
+        placeholder.remove();
+        if (button) button.remove();
+
+        grid.classList.remove("has-active");
+
+        activeSquare = null;
+        placeholder = null;
+        closeButton = null;
+        currentAnimation = null;
+        isClosing = false;
+    };
+}
+
+// ---------- Events ----------
+squares.forEach(square => {
+    square.addEventListener("click", function (event) {
+        event.stopPropagation();
+
+        // Clicking the enlarged square flips it
+        if (square === activeSquare) {
+            if (!isClosing) square.classList.toggle("flipped");
+            return;
+        }
+
+        openSquare(square);
+    });
+
+    // Keyboard access
+    square.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            square.click();
+        }
+    });
+});
+
+// Click outside to close
+document.addEventListener("click", closeSquare);
+
+// Escape to close
+document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") closeSquare();
+});
+</script>
+
+</body>
+</html>
